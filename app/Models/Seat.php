@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Seat extends Model
 {
@@ -26,5 +27,13 @@ class Seat extends Model
     public function zone(): BelongsTo
     {
         return $this->belongsTo(Zone::class);
+    }
+
+    /**
+     * A seat can have many bookings over time.
+     */
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(SeatBooking::class);
     }
 }

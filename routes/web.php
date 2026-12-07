@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\BookingController;
 use App\Http\Controllers\Librarian\SeatController;
 use App\Http\Controllers\Librarian\ZoneController;
 use App\Http\Controllers\ProfileController;
@@ -18,6 +19,14 @@ Route::get('/dashboard', function () {
 
     return view('dashboard');
 })->middleware(['auth', 'verified'])->name('dashboard');
+
+// Student-only pages (must be logged in AND be a student)
+Route::middleware(['auth', 'role:student'])->group(function () {
+    Route::get('/bookings', [BookingController::class, 'index'])->name('bookings.index');
+    Route::get('/bookings/create', [BookingController::class, 'create'])->name('bookings.create');
+    Route::post('/bookings', [BookingController::class, 'store'])->name('bookings.store');
+    Route::patch('/bookings/{booking}/cancel', [BookingController::class, 'cancel'])->name('bookings.cancel');
+});
 
 // Librarian-only pages (must be logged in AND be a librarian)
 Route::middleware(['auth', 'role:librarian'])

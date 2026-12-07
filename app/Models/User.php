@@ -4,6 +4,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -27,17 +28,11 @@ class User extends Authenticatable
         'password',
     ];
 
-    /**
-     * Fields that are hidden when the user is turned into JSON.
-     */
     protected $hidden = [
         'password',
         'remember_token',
     ];
 
-    /**
-     * Tell Laravel how to treat some fields.
-     */
     protected function casts(): array
     {
         return [
@@ -46,19 +41,21 @@ class User extends Authenticatable
         ];
     }
 
-    /**
-     * Is this user a librarian?
-     */
     public function isLibrarian(): bool
     {
         return $this->role === self::ROLE_LIBRARIAN;
     }
 
-    /**
-     * Is this user a student?
-     */
     public function isStudent(): bool
     {
         return $this->role === self::ROLE_STUDENT;
+    }
+
+    /**
+     * A student can have many seat bookings.
+     */
+    public function seatBookings(): HasMany
+    {
+        return $this->hasMany(SeatBooking::class);
     }
 }
