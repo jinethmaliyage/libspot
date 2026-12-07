@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Librarian\ZoneController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -25,6 +26,9 @@ Route::middleware(['auth', 'role:librarian'])
         Route::get('/dashboard', function () {
             return view('librarian.dashboard');
         })->name('dashboard');
+
+        // Manage zones (list, add, edit, delete)
+        Route::resource('zones', ZoneController::class)->except(['show']);
     });
 
 // Profile pages (from Breeze)

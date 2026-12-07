@@ -6,12 +6,19 @@
     </x-slot>
 
     <div class="py-12">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
-                <div class="p-6 text-gray-900">
-                    Welcome, {{ auth()->user()->name }}.
-                    You are logged in as a <strong>librarian</strong>.
-                </div>
+        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
+            <div class="bg-white shadow-sm sm:rounded-lg p-6 text-gray-900">
+                Welcome, {{ auth()->user()->name }}.
+                You are logged in as a <strong>librarian</strong>.
+            </div>
+
+            {{-- Quick links --}}
+            <div class="grid gap-4 sm:grid-cols-3">
+                <a href="{{ route('librarian.zones.index') }}"
+                   class="block bg-white shadow-sm sm:rounded-lg p-6 hover:bg-gray-50">
+                    <h3 class="font-semibold text-gray-900">Manage Zones</h3>
+                    <p class="text-sm text-gray-600 mt-1">Add and edit library study zones.</p>
+                </a>
             </div>
         </div>
     </div>
