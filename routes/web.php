@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Librarian\SeatController;
 use App\Http\Controllers\Librarian\ZoneController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
@@ -29,6 +30,10 @@ Route::middleware(['auth', 'role:librarian'])
 
         // Manage zones (list, add, edit, delete)
         Route::resource('zones', ZoneController::class)->except(['show']);
+
+        // Manage seats (list, add, edit, switch on/off). No delete on purpose.
+        Route::resource('seats', SeatController::class)->except(['show', 'destroy']);
+        Route::patch('seats/{seat}/toggle', [SeatController::class, 'toggle'])->name('seats.toggle');
     });
 
 // Profile pages (from Breeze)

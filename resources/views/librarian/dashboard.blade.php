@@ -19,6 +19,12 @@
                     <h3 class="font-semibold text-gray-900">Manage Zones</h3>
                     <p class="text-sm text-gray-600 mt-1">Add and edit library study zones.</p>
                 </a>
+
+                <a href="{{ route('librarian.seats.index') }}"
+                   class="block bg-white shadow-sm sm:rounded-lg p-6 hover:bg-gray-50">
+                    <h3 class="font-semibold text-gray-900">Manage Seats</h3>
+                    <p class="text-sm text-gray-600 mt-1">Add seats to zones and switch them on or off.</p>
+                </a>
             </div>
         </div>
     </div>
