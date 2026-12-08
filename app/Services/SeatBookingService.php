@@ -96,6 +96,13 @@ class SeatBookingService
      */
     public function book(User $user, Seat $seat, Carbon $date, int $startHour, int $hours): SeatBooking
     {
+        // Rule 8. Blocked students (too many no-shows) cannot book
+        if ($user->isBlocked()) {
+            $this->fail('Your booking access is paused until '
+                . $user->blocked_until->format('D, j M, g:i A')
+                . ' because of too many missed bookings.');
+        }
+
         $this->checkSlot($date, $startHour, $hours);
 
         $endHour = $startHour + $hours;
