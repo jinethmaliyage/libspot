@@ -20,4 +20,10 @@ return [
     // How many days ahead a student can book
     'book_days_ahead' => 7,
 
+    // No-shows. After this many, the student is blocked...
+    'no_show_limit' => 3,
+
+    // ...for this many days
+    'no_show_block_days' => 7,
+
 ];

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\BookingController;
+use App\Http\Controllers\Librarian\AttendanceController;
 use App\Http\Controllers\Librarian\SeatController;
 use App\Http\Controllers\Librarian\ZoneController;
 use App\Http\Controllers\ProfileController;
@@ -43,6 +44,11 @@ Route::middleware(['auth', 'role:librarian'])
         // Manage seats (list, add, edit, switch on/off). No delete on purpose.
         Route::resource('seats', SeatController::class)->except(['show', 'destroy']);
         Route::patch('seats/{seat}/toggle', [SeatController::class, 'toggle'])->name('seats.toggle');
+
+        // Attendance (today's bookings, mark attended or no-show)
+        Route::get('attendance', [AttendanceController::class, 'index'])->name('attendance.index');
+        Route::patch('attendance/{booking}/attended', [AttendanceController::class, 'attended'])->name('attendance.attended');
+        Route::patch('attendance/{booking}/no-show', [AttendanceController::class, 'noShow'])->name('attendance.no-show');
     });
 
 // Profile pages (from Breeze)

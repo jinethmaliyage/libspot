@@ -19,8 +19,8 @@ class User extends Authenticatable
 
     /**
      * Fields that can be filled from a form.
-     * "role" is NOT here on purpose, so nobody can make
-     * themselves a librarian by changing the register form.
+     * "role", "no_show_strikes" and "blocked_until" are NOT here on purpose,
+     * so a student can never change them through a form.
      */
     protected $fillable = [
         'name',
@@ -38,6 +38,8 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'blocked_until' => 'datetime',
+            'no_show_strikes' => 'integer',
         ];
     }
 
@@ -49,6 +51,14 @@ class User extends Authenticatable
     public function isStudent(): bool
     {
         return $this->role === self::ROLE_STUDENT;
+    }
+
+    /**
+     * Is this student blocked from booking right now?
+     */
+    public function isBlocked(): bool
+    {
+        return $this->blocked_until !== null && $this->blocked_until->isFuture();
     }
 
     /**
