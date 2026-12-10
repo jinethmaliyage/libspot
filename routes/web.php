@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\BookingController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Librarian\AttendanceController;
 use App\Http\Controllers\Librarian\BookController;
 use App\Http\Controllers\Librarian\ReservationDeskController;
@@ -15,14 +16,10 @@ Route::get('/', function () {
     return view('welcome');
 });
 
-// Main dashboard. Librarians are sent to their own dashboard.
-Route::get('/dashboard', function () {
-    if (auth()->user()->isLibrarian()) {
-        return redirect()->route('librarian.dashboard');
-    }
-
-    return view('dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
+// Main dashboard. Students see their home page, librarians are sent to theirs.
+Route::get('/dashboard', [DashboardController::class, 'index'])
+    ->middleware(['auth', 'verified'])
+    ->name('dashboard');
 
 // Student-only pages (must be logged in AND be a student)
 Route::middleware(['auth', 'role:student'])->group(function () {
