@@ -68,4 +68,12 @@ class User extends Authenticatable
     {
         return $this->hasMany(SeatBooking::class);
     }
+
+    /**
+     * A student can have many book reservations.
+     */
+    public function bookReservations(): HasMany
+    {
+        return $this->hasMany(BookReservation::class);
+    }
 }

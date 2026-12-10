@@ -7,6 +7,8 @@
 
 return [
 
+    // ---------- Seats ----------
+
     // Library opening hours (24-hour clock)
     'open_hour' => 8,   // 8 AM
     'close_hour' => 20, // 8 PM
@@ -25,5 +27,13 @@ return [
 
     // ...for this many days
     'no_show_block_days' => 7,
+
+    // ---------- Books ----------
+
+    // How long a reserved book is held before it expires (hours)
+    'reservation_hold_hours' => 48,
+
+    // Most reservations a student can hold at the same time
+    'max_active_reservations' => 3,
 
 ];

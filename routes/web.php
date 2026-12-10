@@ -2,9 +2,11 @@
 
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\Librarian\AttendanceController;
+use App\Http\Controllers\Librarian\BookController;
 use App\Http\Controllers\Librarian\SeatController;
 use App\Http\Controllers\Librarian\ZoneController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ReservationController;
 use Illuminate\Support\Facades\Route;
 
 // Landing page for visitors
@@ -23,10 +25,17 @@ Route::get('/dashboard', function () {
 
 // Student-only pages (must be logged in AND be a student)
 Route::middleware(['auth', 'role:student'])->group(function () {
+    // Seat bookings
     Route::get('/bookings', [BookingController::class, 'index'])->name('bookings.index');
     Route::get('/bookings/create', [BookingController::class, 'create'])->name('bookings.create');
     Route::post('/bookings', [BookingController::class, 'store'])->name('bookings.store');
     Route::patch('/bookings/{booking}/cancel', [BookingController::class, 'cancel'])->name('bookings.cancel');
+
+    // Book catalogue and reservations
+    Route::get('/catalogue', [ReservationController::class, 'catalogue'])->name('catalogue.index');
+    Route::post('/catalogue/{book}/reserve', [ReservationController::class, 'reserve'])->name('catalogue.reserve');
+    Route::get('/reservations', [ReservationController::class, 'index'])->name('reservations.index');
+    Route::patch('/reservations/{reservation}/cancel', [ReservationController::class, 'cancel'])->name('reservations.cancel');
 });
 
 // Librarian-only pages (must be logged in AND be a librarian)
@@ -49,6 +58,9 @@ Route::middleware(['auth', 'role:librarian'])
         Route::get('attendance', [AttendanceController::class, 'index'])->name('attendance.index');
         Route::patch('attendance/{booking}/attended', [AttendanceController::class, 'attended'])->name('attendance.attended');
         Route::patch('attendance/{booking}/no-show', [AttendanceController::class, 'noShow'])->name('attendance.no-show');
+
+        // Manage books (list, search, add, edit, delete)
+        Route::resource('books', BookController::class)->except(['show']);
     });
 
 // Profile pages (from Breeze)
