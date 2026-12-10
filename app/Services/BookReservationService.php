@@ -57,7 +57,7 @@ class BookReservationService
     }
 
     /**
-     * Cancel a reservation that hasn't been collected yet.
+     * Cancel a reservation that hasn't been collected yet (student).
      */
     public function cancel(BookReservation $reservation): void
     {
@@ -66,6 +66,40 @@ class BookReservationService
         }
 
         $reservation->update(['status' => BookReservation::STATUS_CANCELLED]);
+    }
+
+    /**
+     * The student picked up the book (librarian).
+     */
+    public function markCollected(BookReservation $reservation): void
+    {
+        if ($reservation->status !== BookReservation::STATUS_RESERVED) {
+            $this->fail('Only reserved books can be marked as collected.');
+        }
+
+        if ($reservation->isExpired()) {
+            $this->fail('This reservation has expired. The student needs to reserve the book again.');
+        }
+
+        $reservation->update([
+            'status' => BookReservation::STATUS_COLLECTED,
+            'collected_at' => now(),
+        ]);
+    }
+
+    /**
+     * The student brought the book back (librarian).
+     */
+    public function markReturned(BookReservation $reservation): void
+    {
+        if ($reservation->status !== BookReservation::STATUS_COLLECTED) {
+            $this->fail('Only collected books can be marked as returned.');
+        }
+
+        $reservation->update([
+            'status' => BookReservation::STATUS_RETURNED,
+            'returned_at' => now(),
+        ]);
     }
 
     /**

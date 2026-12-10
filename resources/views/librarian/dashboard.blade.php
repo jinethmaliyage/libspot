@@ -13,11 +13,17 @@
             </div>
 
             {{-- Quick links --}}
-            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <a href="{{ route('librarian.attendance.index') }}"
                    class="block bg-white shadow-sm sm:rounded-lg p-6 hover:bg-gray-50">
                     <h3 class="font-semibold text-gray-900">Today's Bookings</h3>
                     <p class="text-sm text-gray-600 mt-1">Mark students as attended or no-show.</p>
+                </a>
+
+                <a href="{{ route('librarian.reservations.index') }}"
+                   class="block bg-white shadow-sm sm:rounded-lg p-6 hover:bg-gray-50">
+                    <h3 class="font-semibold text-gray-900">Reservations Desk</h3>
+                    <p class="text-sm text-gray-600 mt-1">Mark books as collected or returned.</p>
                 </a>
 
                 <a href="{{ route('librarian.books.index') }}"

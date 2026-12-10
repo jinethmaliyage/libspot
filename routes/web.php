@@ -3,6 +3,7 @@
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\Librarian\AttendanceController;
 use App\Http\Controllers\Librarian\BookController;
+use App\Http\Controllers\Librarian\ReservationDeskController;
 use App\Http\Controllers\Librarian\SeatController;
 use App\Http\Controllers\Librarian\ZoneController;
 use App\Http\Controllers\ProfileController;
@@ -61,6 +62,11 @@ Route::middleware(['auth', 'role:librarian'])
 
         // Manage books (list, search, add, edit, delete)
         Route::resource('books', BookController::class)->except(['show']);
+
+        // Reservations desk (mark collected and returned)
+        Route::get('reservations', [ReservationDeskController::class, 'index'])->name('reservations.index');
+        Route::patch('reservations/{reservation}/collect', [ReservationDeskController::class, 'collect'])->name('reservations.collect');
+        Route::patch('reservations/{reservation}/return', [ReservationDeskController::class, 'markReturned'])->name('reservations.return');
     });
 
 // Profile pages (from Breeze)
