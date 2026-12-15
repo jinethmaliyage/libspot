@@ -4,6 +4,7 @@ use App\Http\Controllers\BookingController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Librarian\AttendanceController;
 use App\Http\Controllers\Librarian\BookController;
+use App\Http\Controllers\Librarian\DashboardController as LibrarianDashboardController;
 use App\Http\Controllers\Librarian\ReservationDeskController;
 use App\Http\Controllers\Librarian\SeatController;
 use App\Http\Controllers\Librarian\ZoneController;
@@ -41,9 +42,8 @@ Route::middleware(['auth', 'role:librarian'])
     ->prefix('librarian')
     ->name('librarian.')
     ->group(function () {
-        Route::get('/dashboard', function () {
-            return view('librarian.dashboard');
-        })->name('dashboard');
+        // Dashboard with today's numbers
+        Route::get('/dashboard', [LibrarianDashboardController::class, 'index'])->name('dashboard');
 
         // Manage zones (list, add, edit, delete)
         Route::resource('zones', ZoneController::class)->except(['show']);
@@ -68,9 +68,3 @@ Route::middleware(['auth', 'role:librarian'])
 
 // Profile pages (from Breeze)
 Route::middleware('auth')->group(function () {
-    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
-    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
-});
-
-require __DIR__.'/auth.php';
