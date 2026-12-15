@@ -5,6 +5,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Librarian\AttendanceController;
 use App\Http\Controllers\Librarian\BookController;
 use App\Http\Controllers\Librarian\DashboardController as LibrarianDashboardController;
+use App\Http\Controllers\Librarian\ReportController;
 use App\Http\Controllers\Librarian\ReservationDeskController;
 use App\Http\Controllers\Librarian\SeatController;
 use App\Http\Controllers\Librarian\ZoneController;
@@ -64,6 +65,9 @@ Route::middleware(['auth', 'role:librarian'])
         Route::get('reservations', [ReservationDeskController::class, 'index'])->name('reservations.index');
         Route::patch('reservations/{reservation}/collect', [ReservationDeskController::class, 'collect'])->name('reservations.collect');
         Route::patch('reservations/{reservation}/return', [ReservationDeskController::class, 'markReturned'])->name('reservations.return');
+
+        // Reports (last 7, 14 or 30 days)
+        Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
     });
 
 // Profile pages (from Breeze)

@@ -7,9 +7,15 @@
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
 
             {{-- Greeting --}}
-            <div class="bg-white shadow-sm sm:rounded-lg p-6">
-                <h3 class="text-lg font-semibold text-gray-900">Welcome, {{ auth()->user()->name }} 👋</h3>
-                <p class="text-sm text-gray-600 mt-1">{{ now()->format('l, j F Y') }} · here's the library today.</p>
+            <div class="bg-white shadow-sm sm:rounded-lg p-6 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h3 class="text-lg font-semibold text-gray-900">Welcome, {{ auth()->user()->name }} 👋</h3>
+                    <p class="text-sm text-gray-600 mt-1">{{ now()->format('l, j F Y') }} · here's the library today.</p>
+                </div>
+                <a href="{{ route('librarian.reports.index') }}"
+                   class="inline-flex items-center px-4 py-2 bg-gray-800 rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-gray-700">
+                    View Reports
+                </a>
             </div>
 
             {{-- Numbers at a glance --}}
@@ -82,7 +88,7 @@
             </div>
 
             {{-- Quick links --}}
-            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <a href="{{ route('librarian.attendance.index') }}" class="block bg-indigo-600 text-white shadow-sm sm:rounded-lg p-5 hover:bg-indigo-700">
                     <p class="font-semibold">Today's Bookings</p>
                     <p class="text-sm text-indigo-100 mt-1">Mark attended or no-show.</p>
@@ -90,6 +96,10 @@
                 <a href="{{ route('librarian.reservations.index') }}" class="block bg-white shadow-sm sm:rounded-lg p-5 hover:bg-gray-50">
                     <p class="font-semibold text-gray-900">Reservations Desk</p>
                     <p class="text-sm text-gray-600 mt-1">Collected and returned.</p>
+                </a>
+                <a href="{{ route('librarian.reports.index') }}" class="block bg-white shadow-sm sm:rounded-lg p-5 hover:bg-gray-50">
+                    <p class="font-semibold text-gray-900">Reports</p>
+                    <p class="text-sm text-gray-600 mt-1">Busiest hours, zones and books.</p>
                 </a>
                 <a href="{{ route('librarian.books.index') }}" class="block bg-white shadow-sm sm:rounded-lg p-5 hover:bg-gray-50">
                     <p class="font-semibold text-gray-900">Manage Books</p>
