@@ -29,6 +29,7 @@ class AttendanceService
     public function markNoShow(SeatBooking $booking): bool
     {
         $this->ensureCanMark($booking);
+        $this->ensureHasStarted($booking);
 
         return DB::transaction(function () use ($booking) {
             $booking->update(['status' => SeatBooking::STATUS_NO_SHOW]);
@@ -63,15 +64,31 @@ class AttendanceService
     private function ensureCanMark(SeatBooking $booking): void
     {
         if ($booking->status !== SeatBooking::STATUS_BOOKED) {
-            throw ValidationException::withMessages([
-                'booking' => 'This booking has already been marked or was cancelled.',
-            ]);
+            $this->fail('This booking has already been marked or was cancelled.');
         }
 
         if ($booking->booking_date->isFuture()) {
-            throw ValidationException::withMessages([
-                'booking' => 'You can only mark bookings for today or earlier.',
-            ]);
+            $this->fail('You can only mark bookings for today or earlier.');
         }
+    }
+
+    /**
+     * A student can't be a no-show before their booking starts.
+     */
+    private function ensureHasStarted(SeatBooking $booking): void
+    {
+        $startsAt = $booking->booking_date->copy()->setTime($booking->start_hour, 0);
+
+        if ($startsAt->isFuture()) {
+            $this->fail('This booking has not started yet, so it cannot be a no-show.');
+        }
+    }
+
+    /**
+     * Stop and show a friendly error message on the page.
+     */
+    private function fail(string $message): never
+    {
+        throw ValidationException::withMessages(['booking' => $message]);
     }
 }
