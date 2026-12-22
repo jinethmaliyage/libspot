@@ -1,3 +1,32 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* The white cut corner on the dashboard photo cards */
+@layer components {
+    .card-corner {
+        @apply absolute -top-px -right-px flex items-start justify-end bg-white;
+        width: 68px;
+        height: 68px;
+        border-bottom-left-radius: 36px;
+    }
+
+    .card-corner::before,
+    .card-corner::after {
+        content: '';
+        position: absolute;
+        width: 24px;
+        height: 24px;
+        background: radial-gradient(circle at 0 100%, transparent 23.5px, #ffffff 24px);
+    }
+
+    .card-corner::before {
+        top: 0;
+        right: 100%;
+    }
+
+    .card-corner::after {
+        top: 100%;
+        right: 0;
+    }
+}

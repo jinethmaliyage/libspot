@@ -12,7 +12,18 @@ export default {
     theme: {
         extend: {
             fontFamily: {
-                sans: ['Figtree', ...defaultTheme.fontFamily.sans],
+                sans: ['Inter', ...defaultTheme.fontFamily.sans],
+            },
+            colors: {
+                navy: {
+                    DEFAULT: '#232B60',
+                    dark: '#1A2050',
+                },
+                lavender: '#E4E9FA',
+                brand: {
+                    DEFAULT: '#DD6B12',
+                    light: '#F08A2C',
+                },
             },
         },
     },
