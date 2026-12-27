@@ -12,6 +12,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Fills LibSpot with realistic demo data, so it looks like a
@@ -106,7 +107,8 @@ class DemoDataSeeder extends Seeder
     }
 
     /**
-     * 12 demo students. Password for all of them is "password".
+     * 12 demo students. On your computer their password is "password".
+     * Online it is random, so nobody can log in as them.
      */
     private function seedStudents(): Collection
     {
@@ -121,7 +123,7 @@ class DemoDataSeeder extends Seeder
 
             $user = User::firstOrNew(['email' => $email]);
             $user->name = $name;
-            $user->password = 'password';
+            $user->password = app()->isProduction() ? Str::random(40) : 'password';
             $user->role = User::ROLE_STUDENT;
             $user->email_verified_at = now();
             $user->no_show_strikes = 0;
@@ -141,6 +143,12 @@ class DemoDataSeeder extends Seeder
         $close = (int) config('libspot.close_hour');
         $seatBusy = [];  // "seatId|date" => hours used
         $userBusy = [];  // "userId|date" => hours used
+
+        // Seats that real students already booked are not free
+        SeatBooking::whereNot('status', SeatBooking::STATUS_CANCELLED)->get()->each(function ($booking) use (&$seatBusy) {
+            $key = $booking->seat_id . '|' . $booking->booking_date->toDateString();
+            $seatBusy[$key] = array_merge($seatBusy[$key] ?? [], range($booking->start_hour, $booking->end_hour - 1));
+        });
 
         for ($day = -21; $day <= 5; $day++) {
             $date = today()->addDays($day);
@@ -288,7 +296,10 @@ class DemoDataSeeder extends Seeder
             }
 
             // Happening now (within the number of copies)
-            $copiesHeld = 0;
+            $copiesHeld = $book->reservations()
+                ->whereNotIn('user_id', $students->pluck('id'))
+                ->holdingCopy()
+                ->count();
             $usedStudents = [];
 
             foreach (['collected' => 45, 'reserved' => 50] as $kind => $chance) {

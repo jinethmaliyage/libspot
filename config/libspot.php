@@ -36,4 +36,9 @@ return [
     // Most reservations a student can hold at the same time
     'max_active_reservations' => 3,
 
+    // ---------- Librarian login ----------
+
+    // Password for the librarian account. Set a private one when the app is online.
+    'librarian_password' => env('LIBRARIAN_PASSWORD'),
+
 ];

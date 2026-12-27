@@ -11,6 +11,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Online, visitors reach us through the hosting company's proxy.
+        // Trust it, so links and forms use https.
+        $middleware->trustProxies(at: '*');
+
         // Short name "role" for our role-checking guard
         $middleware->alias([
             'role' => \App\Http\Middleware\EnsureUserHasRole::class,
