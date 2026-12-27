@@ -7,6 +7,7 @@ use App\Models\SeatBooking;
 use App\Services\SeatBookingService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class BookingController extends Controller
 {
@@ -30,37 +31,58 @@ class BookingController extends Controller
     }
 
     /**
-     * "Book a Seat". Pick a date and time, then see the free seats.
+     * "Book a Seat". Pick a date and time, then choose a seat on the 3D map.
      */
     public function create(Request $request)
     {
-        $dates = $this->bookings->bookableDates();
-        $startHours = $this->bookings->startHours();
-        $maxHours = (int) config('libspot.max_hours_per_day');
+        // Start with the next open hour, so the map always has something to show
+        $slot = $this->nextSlot();
+        $search = [
+            'date' => $slot->toDateString(),
+            'start_hour' => $slot->hour,
+            'hours' => 1,
+        ];
 
-        $search = null;
-        $seatsByZone = collect();
-
-        // Only search when the student has picked all three options
+        // Use the student's own choice when all three options are picked
         if ($request->filled(['date', 'start_hour', 'hours'])) {
-            $search = $request->validate([
-                'date' => ['required', 'date_format:Y-m-d'],
-                'start_hour' => ['required', 'integer'],
-                'hours' => ['required', 'integer'],
-            ]);
+            try {
+                $search = $request->validate([
+                    'date' => ['required', 'date_format:Y-m-d'],
+                    'start_hour' => ['required', 'integer'],
+                    'hours' => ['required', 'integer'],
+                ]);
 
-            $date = Carbon::parse($search['date']);
-            $start = (int) $search['start_hour'];
-            $hours = (int) $search['hours'];
-
-            $this->bookings->checkSlot($date, $start, $hours);
-
-            $seatsByZone = $this->bookings
-                ->availableSeats($date, $start, $start + $hours)
-                ->groupBy(fn (Seat $seat) => $seat->zone->name);
+                $this->bookings->checkSlot(
+                    Carbon::parse($search['date']),
+                    (int) $search['start_hour'],
+                    (int) $search['hours'],
+                );
+            } catch (ValidationException $e) {
+                // Show the message on a fresh page with the next open hour
+                return redirect()->route('bookings.create')->withErrors($e->errors());
+            }
         }
 
-        return view('bookings.create', compact('dates', 'startHours', 'maxHours', 'search', 'seatsByZone'));
+        $from = Carbon::parse($search['date'])->setTime((int) $search['start_hour'], 0);
+        $to = $from->copy()->addHours((int) $search['hours']);
+
+        // Every working seat goes on the map. The free ones can be clicked
+        $seats = Seat::with('zone')->where('is_active', true)->orderBy('code')->get();
+        $freeIds = $this->bookings
+            ->availableSeats($from->copy()->startOfDay(), $from->hour, $from->hour + (int) $search['hours'])
+            ->pluck('id')
+            ->all();
+
+        return view('bookings.create', [
+            'dates' => $this->bookings->bookableDates(),
+            'startHours' => $this->bookings->startHours(),
+            'maxHours' => (int) config('libspot.max_hours_per_day'),
+            'search' => $search,
+            'from' => $from,
+            'to' => $to,
+            'seats' => $seats,
+            'freeIds' => $freeIds,
+        ]);
     }
 
     /**
@@ -99,5 +121,22 @@ class BookingController extends Controller
         $this->bookings->cancel($booking);
 
         return back()->with('success', 'Booking cancelled.');
+    }
+
+    /**
+     * The next full hour when the library is open.
+     * After closing time, this is tomorrow's opening hour.
+     */
+    private function nextSlot(): Carbon
+    {
+        $open = (int) config('libspot.open_hour');
+        $close = (int) config('libspot.close_hour');
+        $next = now()->hour + 1;
+
+        if ($next >= $close) {
+            return Carbon::tomorrow()->setTime($open, 0);
+        }
+
+        return Carbon::today()->setTime(max($next, $open), 0);
     }
 }
