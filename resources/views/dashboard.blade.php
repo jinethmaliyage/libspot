@@ -1,6 +1,7 @@
 @php
-    // For example "today at 3 PM"
+    // For example "tomorrow at 8 AM"
     $slotText = ($slot->isToday() ? 'today' : 'tomorrow').' at '.$slot->format('g A');
+    $nextVisit = $upcoming->first();
 
     // Which photo belongs to which zone
     $photoFor = fn ($name) => match (true) {
@@ -13,12 +14,13 @@
     // One card for each zone
     $cards = [];
     foreach ($zones as $zone) {
-        $free = $freeByZone->get($zone->id, 0);
         $cards[] = [
             'title' => $zone->name,
-            'text' => "{$free} of {$zone->seats_count} seats free",
+            'about' => $zone->description,
             'photo' => $photoFor($zone->name),
-            'open' => $free > 0,
+            'free' => $freeByZone->get($zone->id, 0),
+            'total' => $zone->seats_count,
+            'text' => "of {$zone->seats_count} seats free",
             'url' => route('bookings.create', ['date' => $slot->toDateString(), 'start_hour' => $slot->hour, 'hours' => 1]),
         ];
     }
@@ -26,163 +28,246 @@
     // The last card is the book catalogue
     $cards[] = [
         'title' => 'Book catalogue',
-        'text' => "{$bookCount} books to explore",
+        'about' => "Reserve now, collect in {$holdHours} hours",
         'photo' => 'books.jpg',
-        'open' => true,
+        'free' => $bookCount,
+        'total' => 0,
+        'text' => 'books to explore',
         'url' => route('catalogue.index'),
     ];
 @endphp
 
 <x-app-layout>
-    <div class="bg-white">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12">
+    {{-- The minus margin pulls the photo up behind the menu --}}
+    <div class="-mt-[100px] sm:-mt-[124px] bg-white">
 
-            {{-- Blocked, or missed-booking warning --}}
+        {{-- Big photo --}}
+        <div class="p-2 sm:p-4">
+            <section class="relative overflow-hidden rounded-[34px] bg-navy-dark text-white">
+                <img src="{{ asset('images/hall.jpg') }}" alt="Library study hall with long wooden tables" class="absolute inset-0 w-full h-full object-cover">
+                <div class="absolute inset-0 bg-gradient-to-r from-navy-dark via-navy-dark/80 to-navy-dark/20"></div>
+
+                <div class="relative max-w-[1312px] mx-auto px-6 pt-36 pb-32 sm:pt-48 flex flex-wrap items-end justify-between gap-9">
+                    <div class="max-w-[720px]">
+                        <p class="text-xl font-semibold text-orange-300">{{ $greeting }}, {{ $user->name }}</p>
+                        <h1 class="mt-3 text-5xl sm:text-6xl xl:text-[80px] font-bold leading-[1.02] tracking-tight">Find your seat before you arrive</h1>
+                        <p class="mt-6 max-w-xl text-xl leading-relaxed text-lavender">
+                            {{ $freeSeats->count() }} of {{ $zones->sum('seats_count') }} seats are free {{ $slotText }}.
+                            Pick a time and choose your seat.
+                        </p>
+                    </div>
+
+                    @if ($nextVisit)
+                        <aside class="w-full sm:w-[330px] rounded-[26px] border border-white/20 bg-navy-dark/90 p-6">
+                            <p class="text-lavender">Your next visit</p>
+                            <div class="mt-1 flex items-baseline justify-between gap-3">
+                                <strong class="text-5xl tracking-tight whitespace-nowrap">{{ $nextVisit->seat->code }}</strong>
+                                <span class="text-right text-lavender">{{ $nextVisit->seat->zone->name }}</span>
+                            </div>
+                            <p class="mt-4 pt-4 border-t border-dashed border-white/40 text-lg font-semibold">
+                                {{ $nextVisit->booking_date->format('D, j M') }}<br>{{ $nextVisit->timeRange() }}
+                            </p>
+                        </aside>
+                    @endif
+                </div>
+            </section>
+
+            {{-- Booking bar --}}
+            <form method="GET" action="{{ route('bookings.create') }}" class="relative -mt-16 mx-3 sm:mx-auto sm:w-[92%] max-w-[1240px] grid gap-3 rounded-[26px] bg-white p-4 shadow-2xl shadow-navy-dark/30 sm:grid-cols-2 xl:grid-cols-4">
+                <label class="rounded-2xl bg-slate-100 px-4 pt-2.5 pb-1">
+                    <span class="text-sm text-slate-500">Date</span>
+                    <select name="date" class="block w-full border-0 bg-transparent p-0 pb-1.5 text-lg font-semibold text-navy focus:ring-0">
+                        @foreach ($dates as $value => $label)
+                            <option value="{{ $value }}" @selected(old('date', $slot->toDateString()) == $value)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <label class="rounded-2xl bg-slate-100 px-4 pt-2.5 pb-1">
+                    <span class="text-sm text-slate-500">Start time</span>
+                    <select name="start_hour" class="block w-full border-0 bg-transparent p-0 pb-1.5 text-lg font-semibold text-navy focus:ring-0">
+                        @foreach ($startHours as $value => $label)
+                            <option value="{{ $value }}" @selected(old('start_hour', $slot->hour) == $value)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <label class="rounded-2xl bg-slate-100 px-4 pt-2.5 pb-1">
+                    <span class="text-sm text-slate-500">How long</span>
+                    <select name="hours" class="block w-full border-0 bg-transparent p-0 pb-1.5 text-lg font-semibold text-navy focus:ring-0">
+                        @for ($h = 1; $h <= $maxHours; $h++)
+                            <option value="{{ $h }}" @selected(old('hours', 1) == $h)>{{ $h }} {{ Str::plural('hour', $h) }}</option>
+                        @endfor
+                    </select>
+                </label>
+                <button type="submit" class="min-h-[60px] rounded-2xl bg-brand text-xl font-bold text-white transition hover:bg-navy">Find a seat</button>
+            </form>
+        </div>
+
+        <div class="max-w-[1312px] mx-auto px-6">
+
+            {{-- Messages --}}
+            @if (session('success'))
+                <p class="mt-4 rounded-2xl bg-green-100 px-5 py-4 font-medium text-green-900">{{ session('success') }}</p>
+            @endif
+            @if ($errors->any())
+                <p class="mt-4 rounded-2xl bg-red-100 px-5 py-4 font-medium text-red-900">{{ $errors->first() }}</p>
+            @endif
             @if ($user->isBlocked())
-                <div class="p-4 rounded-lg bg-amber-50 border border-amber-200 text-amber-900">
-                    <p class="font-semibold">Your seat booking is paused</p>
-                    <p class="text-sm mt-1">
-                        You missed {{ $noShowLimit }} bookings, so you can book seats again from
-                        <strong>{{ $user->blocked_until->format('l, j F, g:i A') }}</strong>.
-                        You can still reserve books.
-                    </p>
-                </div>
-            @elseif ($user->no_show_strikes > 0)
-                <div class="p-4 rounded-lg bg-yellow-50 border border-yellow-200 text-yellow-900 text-sm">
-                    You have missed <strong>{{ $user->no_show_strikes }}</strong> of {{ $noShowLimit }} allowed bookings.
-                    If you reach {{ $noShowLimit }}, seat booking is paused for {{ config('libspot.no_show_block_days') }} days.
-                    Please cancel bookings you can't attend.
-                </div>
+                <p class="mt-4 rounded-2xl bg-amber-100 px-5 py-4 text-amber-900">
+                    <strong>Your seat booking is paused.</strong>
+                    You missed {{ $noShowLimit }} bookings, so you can book again from {{ $user->blocked_until->format('l, j F, g:i A') }}.
+                    You can still reserve books.
+                </p>
             @endif
 
-            {{-- Welcome section --}}
-            <section class="grid gap-10 lg:grid-cols-2 lg:gap-14 items-center">
+            {{-- Your numbers --}}
+            <section class="grid gap-8 pt-8 sm:grid-cols-2 xl:grid-cols-4 text-slate-500">
                 <div>
-                    <p class="text-lg font-semibold text-brand">{{ $greeting }}, {{ $user->name }}</p>
-                    <h1 class="mt-3 text-4xl sm:text-5xl xl:text-6xl font-bold tracking-tight leading-tight text-navy">
-                        Find your seat before you arrive
-                    </h1>
-                    <p class="mt-5 max-w-xl text-pretty text-lg sm:text-xl leading-relaxed text-slate-500">
-                        See which seats are free, pick the one you like, and book it for up to {{ $maxHours }} hours a day.
-                        You can reserve your books here too.
-                    </p>
-                    <a href="{{ route('bookings.create') }}" class="inline-flex items-center mt-7 px-7 py-4 rounded-lg bg-brand text-white text-lg font-bold transition hover:bg-navy">
-                        Book a seat
-                    </a>
-                </div>
-
-                <div class="relative flex flex-col justify-end overflow-hidden min-h-[400px] rounded-[30px] bg-navy text-white">
-                    <img src="{{ asset('images/hall.jpg') }}" alt="Library study hall with long wooden tables" class="absolute inset-0 w-full h-full object-cover object-right-top">
-                    <div class="relative px-8 pt-28 pb-8 bg-gradient-to-t from-navy from-60% to-transparent">
-                        <p class="text-xl sm:text-2xl font-semibold leading-snug">
-                            {{ $freeSeats->count() }} of {{ $zones->sum('seats_count') }} seats are free {{ $slotText }}.
-                        </p>
-                        <div class="grid sm:grid-cols-2 gap-x-6 gap-y-2 mt-5 text-lg text-lavender">
-                            <p><strong class="text-white">{{ $hoursToday }} of {{ $maxHours }}</strong> hours booked today</p>
-                            <p><strong class="text-white">{{ $upcoming->count() }}</strong> {{ Str::plural('booking', $upcoming->count()) }} coming up</p>
-                            <p><strong class="text-white">{{ $toCollect->count() }}</strong> {{ Str::plural('book', $toCollect->count()) }} to collect</p>
-                            <p><strong class="text-white">{{ $borrowed->count() }}</strong> {{ Str::plural('book', $borrowed->count()) }} borrowed</p>
-                        </div>
+                    <p><strong class="text-3xl text-navy">{{ $hoursToday }}</strong> of {{ $maxHours }} hours today</p>
+                    <div class="mt-2.5 flex gap-1.5">
+                        @for ($i = 1; $i <= $maxHours; $i++)
+                            <span class="h-2 flex-1 rounded {{ $i <= $hoursToday ? 'bg-brand' : 'bg-lavender' }}"></span>
+                        @endfor
                     </div>
+                </div>
+                <div>
+                    <p><strong class="text-3xl text-navy">{{ $user->no_show_strikes }}</strong> of {{ $noShowLimit }} missed bookings</p>
+                    <div class="mt-2.5 flex gap-1.5">
+                        @for ($i = 1; $i <= $noShowLimit; $i++)
+                            <span class="h-2 flex-1 rounded {{ $i <= $user->no_show_strikes ? 'bg-red-600' : 'bg-lavender' }}"></span>
+                        @endfor
+                    </div>
+                    <p class="mt-2 text-sm">Booking pauses for {{ config('libspot.no_show_block_days') }} days at {{ $noShowLimit }}</p>
+                </div>
+                <div>
+                    <p><strong class="text-3xl text-navy">{{ $upcoming->count() }}</strong> {{ Str::plural('booking', $upcoming->count()) }} coming up</p>
+                    <p class="mt-1 text-sm">{{ $nextVisit ? 'Next one '.$nextVisit->booking_date->format('D, j M') : 'Book a seat to start' }}</p>
+                </div>
+                <div>
+                    <p><strong class="text-3xl text-navy">{{ $toCollect->count() }}</strong> {{ Str::plural('book', $toCollect->count()) }} to collect</p>
+                    <p class="mt-1 text-sm">{{ $toCollect->isEmpty() ? 'Nothing waiting at the desk' : 'By '.$toCollect->first()->expires_at->format('D, j M, g:i A') }}</p>
                 </div>
             </section>
 
-            {{-- Photo cards --}}
-            <section class="grid gap-7 sm:grid-cols-2 xl:grid-cols-4">
-                @foreach ($cards as $card)
-                    <a href="{{ $card['url'] }}" class="group relative block h-80 text-white">
-                        <span class="absolute inset-0 overflow-hidden rounded-3xl bg-navy">
-                            <img src="{{ asset('images/'.$card['photo']) }}" alt="" class="w-full h-full object-cover transition duration-500 group-hover:scale-105">
-                            <span class="absolute inset-0 bg-gradient-to-t from-navy-dark via-navy-dark/20 to-transparent"></span>
-                        </span>
-
-                        {{-- White corner with the round arrow --}}
-                        <span class="card-corner">
-                            <span class="flex items-center justify-center w-[54px] h-[54px] rounded-full bg-navy-dark transition group-hover:bg-brand">
-                                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M7 17 17 7M8 7h9v9" />
-                                </svg>
+            {{-- Zone cards --}}
+            <section class="pt-14 pb-16">
+                <h2 class="text-3xl sm:text-4xl font-bold tracking-tight text-navy">Where do you want to sit?</h2>
+                <div class="mt-6 grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+                    @foreach ($cards as $card)
+                        <a href="{{ $card['url'] }}" class="group relative block h-[340px] text-white">
+                            <span class="absolute inset-0 overflow-hidden rounded-3xl bg-navy">
+                                <img src="{{ asset('images/'.$card['photo']) }}" alt="" class="w-full h-full object-cover transition duration-500 group-hover:scale-105">
+                                <span class="absolute inset-0 bg-gradient-to-t from-navy-dark from-15% to-transparent to-80%"></span>
                             </span>
-                        </span>
 
-                        <span class="absolute top-3 left-3 flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-black/75 font-medium">
-                            <span class="w-3 h-3 rounded-sm {{ $card['open'] ? 'bg-green-500' : 'bg-red-500' }}"></span>
-                            {{ $card['title'] }}
-                        </span>
-                        <span class="absolute left-5 right-5 bottom-5 text-xl font-semibold">{{ $card['text'] }}</span>
-                    </a>
-                @endforeach
+                            {{-- White corner with the round arrow --}}
+                            <span class="card-corner">
+                                <span class="flex items-center justify-center w-[54px] h-[54px] rounded-full bg-navy-dark transition group-hover:bg-brand">
+                                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg>
+                                </span>
+                            </span>
+
+                            <span class="absolute inset-x-6 bottom-5 flex flex-col">
+                                <span class="text-2xl font-bold">{{ $card['title'] }}</span>
+                                <span class="mt-1 text-lavender">{{ $card['about'] }}</span>
+                                <span class="mt-2 text-lg"><strong class="text-4xl">{{ $card['free'] }}</strong> {{ $card['text'] }}</span>
+
+                                {{-- One small box for each seat. White means free --}}
+                                <span class="mt-2.5 flex gap-1.5 h-[17px]" aria-hidden="true">
+                                    @for ($i = 1; $i <= min($card['total'], 10); $i++)
+                                        <span class="w-[17px] rounded-[5px] border border-white/70 {{ $i <= $card['free'] ? 'bg-white' : '' }}"></span>
+                                    @endfor
+                                </span>
+                            </span>
+                        </a>
+                    @endforeach
+                </div>
             </section>
+        </div>
 
-            <div class="grid gap-6 lg:grid-cols-2">
+        {{-- Tickets and books --}}
+        <section class="bg-lavender py-16">
+            <div class="max-w-[1312px] mx-auto px-6 grid gap-12 xl:grid-cols-[1.5fr_1fr]">
 
-                {{-- Upcoming seat bookings --}}
-                <div class="bg-white shadow-sm sm:rounded-lg p-6">
-                    <div class="flex items-center justify-between">
-                        <h3 class="font-semibold text-gray-900">Upcoming seat bookings</h3>
-                        <a href="{{ route('bookings.index') }}" class="text-sm text-indigo-600 hover:underline">View all</a>
+                <div>
+                    <div class="flex items-center justify-between gap-4">
+                        <h2 class="text-3xl sm:text-4xl font-bold tracking-tight text-navy">Coming up</h2>
+                        <a href="{{ route('bookings.index') }}" class="py-2 text-lg font-semibold text-navy hover:text-brand">View all &rsaquo;</a>
                     </div>
 
-                    @if ($upcoming->isEmpty())
-                        <p class="mt-4 text-sm text-gray-600">No upcoming bookings.</p>
-                    @else
-                        <ul class="mt-4 divide-y divide-gray-100">
-                            @foreach ($upcoming->take(5) as $booking)
-                                <li class="py-3 flex items-center justify-between">
+                    <div class="mt-5 space-y-4">
+                        @forelse ($upcoming->take(3) as $booking)
+                            <article class="flex overflow-hidden rounded-[22px] bg-white shadow-lg shadow-navy-dark/10">
+                                <div class="flex w-24 sm:w-28 shrink-0 flex-col items-center justify-center bg-navy py-5 text-lavender">
+                                    <span>{{ $booking->booking_date->format('D') }}</span>
+                                    <strong class="text-[42px] leading-none tracking-tight text-white">{{ $booking->booking_date->format('j') }}</strong>
+                                    <span class="mt-1">{{ $booking->booking_date->format('M') }}</span>
+                                </div>
+                                <div class="flex flex-1 flex-wrap items-center justify-between gap-3 px-6 py-4">
                                     <div>
-                                        <p class="font-medium text-gray-900">
-                                            {{ $booking->booking_date->isToday() ? 'Today' : $booking->booking_date->format('D, j M') }}
-                                        </p>
-                                        <p class="text-sm text-gray-600">{{ $booking->timeRange() }}</p>
+                                        <p class="text-xl font-bold text-navy">{{ $booking->timeRange() }}</p>
+                                        <p class="text-slate-500">{{ $booking->seat->zone->name }}</p>
                                     </div>
-                                    <div class="text-right">
-                                        <p class="font-semibold text-gray-900">{{ $booking->seat->code }}</p>
-                                        <p class="text-xs text-gray-500">{{ $booking->seat->zone->name }}</p>
+                                    <div class="flex items-center gap-5">
+                                        <strong class="text-4xl tracking-tight whitespace-nowrap text-navy">{{ $booking->seat->code }}</strong>
+                                        <form method="POST" action="{{ route('bookings.cancel', $booking) }}" onsubmit="return confirm('Cancel this booking?')">
+                                            @csrf
+                                            @method('PATCH')
+                                            <button type="submit" class="rounded-xl border-2 border-lavender px-4 py-2 font-semibold text-navy transition hover:border-navy">Cancel</button>
+                                        </form>
                                     </div>
-                                </li>
-                            @endforeach
-                        </ul>
-                    @endif
+                                </div>
+                            </article>
+                        @empty
+                            <div class="rounded-[22px] bg-white p-8 shadow-lg shadow-navy-dark/10">
+                                <p class="text-xl font-bold text-navy">No bookings yet</p>
+                                <p class="mt-1 text-slate-500">Book a seat and your ticket will show here.</p>
+                                <a href="{{ route('bookings.create') }}" class="mt-5 inline-block rounded-xl bg-brand px-6 py-3 text-lg font-bold text-white transition hover:bg-navy">Book a seat</a>
+                            </div>
+                        @endforelse
+                    </div>
                 </div>
 
-                {{-- Books --}}
-                <div class="bg-white shadow-sm sm:rounded-lg p-6">
-                    <div class="flex items-center justify-between">
-                        <h3 class="font-semibold text-gray-900">My books</h3>
-                        <a href="{{ route('reservations.index') }}" class="text-sm text-indigo-600 hover:underline">View all</a>
+                <div>
+                    <div class="flex items-center justify-between gap-4">
+                        <h2 class="text-3xl sm:text-4xl font-bold tracking-tight text-navy">My books</h2>
+                        <a href="{{ route('reservations.index') }}" class="py-2 text-lg font-semibold text-navy hover:text-brand">View all &rsaquo;</a>
                     </div>
 
-                    @if ($toCollect->isEmpty() && $borrowed->isEmpty())
-                        <p class="mt-4 text-sm text-gray-600">No books reserved or borrowed.</p>
-                    @else
-                        <ul class="mt-4 divide-y divide-gray-100">
-                            @foreach ($toCollect as $reservation)
-                                <li class="py-3 flex items-center justify-between gap-4">
-                                    <div>
-                                        <p class="font-medium text-gray-900">{{ $reservation->book->title }}</p>
-                                        <p class="text-sm text-gray-600">
-                                            Collect by {{ $reservation->expires_at->format('D, j M, g:i A') }}
-                                        </p>
-                                    </div>
-                                    <span class="shrink-0 px-2 py-1 text-xs rounded-full bg-indigo-100 text-indigo-800">To collect</span>
-                                </li>
-                            @endforeach
-
-                            @foreach ($borrowed as $reservation)
-                                <li class="py-3 flex items-center justify-between gap-4">
-                                    <div>
-                                        <p class="font-medium text-gray-900">{{ $reservation->book->title }}</p>
-                                        <p class="text-sm text-gray-600">
-                                            Collected {{ $reservation->collected_at?->format('D, j M') }}
-                                        </p>
-                                    </div>
-                                    <span class="shrink-0 px-2 py-1 text-xs rounded-full bg-amber-100 text-amber-800">Borrowed</span>
-                                </li>
-                            @endforeach
-                        </ul>
-                    @endif
+                    <div class="mt-5 space-y-7 rounded-[22px] bg-white p-7 shadow-lg shadow-navy-dark/10">
+                        {{-- Books to collect come first, then borrowed books --}}
+                        @forelse ($toCollect->concat($borrowed)->take(3) as $reservation)
+                            @php
+                                $waiting = $reservation->collected_at === null;
+                                $hoursLeft = $waiting ? (int) ceil(now()->diffInMinutes($reservation->expires_at) / 60) : 0;
+                            @endphp
+                            <div class="flex items-center gap-5">
+                                <div class="flex h-[118px] w-[84px] shrink-0 -rotate-3 rounded-l rounded-r-lg border-l-[6px] border-white/20 p-2 text-[10px] font-bold leading-tight text-white shadow-xl {{ $loop->odd ? 'bg-navy' : 'bg-orange-800' }}" aria-hidden="true">
+                                    <span class="line-clamp-5">{{ $reservation->book->title }}</span>
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <p class="text-xl font-bold leading-snug text-navy">{{ $reservation->book->title }}</p>
+                                    <p class="text-slate-500">{{ $reservation->book->author }}</p>
+                                    @if ($waiting)
+                                        <p class="mt-2 font-semibold text-navy">Collect by {{ $reservation->expires_at->format('D, g:i A') }}</p>
+                                        <div class="mt-2 h-2 overflow-hidden rounded bg-lavender">
+                                            <div class="h-full bg-brand" style="width: {{ min(100, round($hoursLeft / $holdHours * 100)) }}%"></div>
+                                        </div>
+                                        <p class="mt-1.5 text-sm text-slate-500">{{ $hoursLeft }} {{ Str::plural('hour', $hoursLeft) }} left</p>
+                                    @else
+                                        <p class="mt-2 font-semibold text-navy">Borrowed since {{ $reservation->collected_at->format('j M') }}</p>
+                                    @endif
+                                </div>
+                            </div>
+                        @empty
+                            <div>
+                                <p class="text-xl font-bold text-navy">No books yet</p>
+                                <p class="mt-1 text-slate-500">Reserve a book and collect it within {{ $holdHours }} hours.</p>
+                                <a href="{{ route('catalogue.index') }}" class="mt-5 inline-block rounded-xl bg-navy px-6 py-3 text-lg font-bold text-white transition hover:bg-brand">Browse books</a>
+                            </div>
+                        @endforelse
+                    </div>
                 </div>
             </div>
-        </div>
+        </section>
     </div>
 </x-app-layout>
