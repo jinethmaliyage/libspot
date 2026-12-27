@@ -6,6 +6,7 @@
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
         <title>{{ config('app.name', 'Laravel') }}</title>
+        <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
@@ -14,13 +15,13 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="font-sans antialiased">
-        <div class="min-h-screen bg-gray-100">
+        <div class="min-h-screen bg-lavender">
             @include('layouts.navigation')
 
-            <!-- Page Heading -->
+            <!-- Page Heading (used by the form pages) -->
             @isset($header)
-                <header class="bg-white shadow">
-                    <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+                <header>
+                    <div class="max-w-2xl mx-auto pt-6 px-4 sm:px-6 lg:px-8 [&_h2]:text-4xl [&_h2]:font-bold [&_h2]:tracking-tight [&_h2]:text-navy">
                         {{ $header }}
                     </div>
                 </header>
