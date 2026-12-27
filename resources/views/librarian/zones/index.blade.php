@@ -1,61 +1,64 @@
+@php
+    // Which photo belongs to which zone
+    $photoFor = fn ($name) => match (true) {
+        str_contains($name, 'Quiet') => 'quiet.jpg',
+        str_contains($name, 'Group') => 'group.jpg',
+        str_contains($name, 'Computer') => 'computers.jpg',
+        default => 'hall.jpg',
+    };
+@endphp
+
 <x-app-layout>
-    <x-slot name="header">
-        <div class="flex items-center justify-between">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">Manage Zones</h2>
-            <a href="{{ route('librarian.zones.create') }}"
-               class="inline-flex items-center px-4 py-2 bg-gray-800 rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-gray-700">
-                + Add Zone
-            </a>
-        </div>
-    </x-slot>
+    <div class="min-h-screen bg-lavender pb-16">
+        <div class="max-w-[1312px] mx-auto px-4 sm:px-6 pt-6">
 
-    <div class="py-12">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+                <h1 class="text-4xl sm:text-5xl font-bold tracking-tight text-navy">Zones</h1>
+                <a href="{{ route('librarian.zones.create') }}" class="rounded-2xl bg-brand px-7 py-4 text-lg font-bold text-white transition hover:bg-navy">Add a zone</a>
+            </div>
 
-            {{-- Success and error messages --}}
+            {{-- Messages --}}
             @if (session('success'))
-                <div class="p-4 rounded-md bg-green-100 text-green-800">{{ session('success') }}</div>
+                <p class="mt-5 rounded-2xl bg-green-100 px-5 py-4 font-medium text-green-900">{{ session('success') }}</p>
             @endif
             @if (session('error'))
-                <div class="p-4 rounded-md bg-red-100 text-red-800">{{ session('error') }}</div>
+                <p class="mt-5 rounded-2xl bg-red-100 px-5 py-4 font-medium text-red-900">{{ session('error') }}</p>
             @endif
 
-            <div class="bg-white shadow-sm sm:rounded-lg overflow-hidden">
-                @if ($zones->isEmpty())
-                    <p class="p-6 text-gray-600">No zones yet. Click "Add Zone" to create the first one.</p>
-                @else
-                    <table class="min-w-full divide-y divide-gray-200">
-                        <thead class="bg-gray-50">
-                            <tr>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Description</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Seats</th>
-                                <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-gray-200">
-                            @foreach ($zones as $zone)
-                                <tr>
-                                    <td class="px-6 py-4 font-medium text-gray-900">{{ $zone->name }}</td>
-                                    <td class="px-6 py-4 text-gray-600">{{ $zone->description ?? '—' }}</td>
-                                    <td class="px-6 py-4 text-gray-600">{{ $zone->seats_count }}</td>
-                                    <td class="px-6 py-4 text-right space-x-3">
-                                        <a href="{{ route('librarian.zones.edit', $zone) }}"
-                                           class="text-indigo-600 hover:underline">Edit</a>
-
-                                        <form method="POST" action="{{ route('librarian.zones.destroy', $zone) }}"
-                                              class="inline" onsubmit="return confirm('Delete this zone?');">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="text-red-600 hover:underline">Delete</button>
-                                        </form>
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                @endif
-            </div>
+            @if ($zones->isEmpty())
+                <div class="mt-7 rounded-[22px] bg-white p-8 shadow-lg shadow-navy-dark/10">
+                    <p class="text-xl font-bold text-navy">No zones yet</p>
+                    <p class="mt-1 text-slate-500">Add your first zone, then add seats to it.</p>
+                </div>
+            @else
+                <div class="mt-7 grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+                    @foreach ($zones as $zone)
+                        <article class="flex flex-col overflow-hidden rounded-[24px] bg-white shadow-lg shadow-navy-dark/10">
+                            <img src="{{ asset('images/'.$photoFor($zone->name)) }}" alt="" class="h-52 w-full object-cover">
+                            <div class="flex flex-1 flex-col p-6">
+                                <h2 class="text-2xl font-bold text-navy">{{ $zone->name }}</h2>
+                                <p class="mt-1 text-slate-500">{{ $zone->description ?? 'No description' }}</p>
+                                <div class="mt-auto flex flex-wrap items-center justify-between gap-3 pt-6">
+                                    <a href="{{ route('librarian.seats.index', ['zone' => $zone->id]) }}" class="text-navy hover:text-brand">
+                                        <strong class="text-3xl">{{ $zone->seats_count }}</strong> {{ Str::plural('seat', $zone->seats_count) }}
+                                    </a>
+                                    <div class="flex gap-2">
+                                        <a href="{{ route('librarian.zones.edit', $zone) }}" aria-label="Edit {{ $zone->name }}" class="rounded-xl bg-navy px-5 py-2.5 font-semibold text-white transition hover:bg-brand">Edit</a>
+                                        {{-- Only an empty zone can be deleted --}}
+                                        @if ($zone->seats_count === 0)
+                                            <form method="POST" action="{{ route('librarian.zones.destroy', $zone) }}" onsubmit="return confirm('Delete this zone?')">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" aria-label="Delete {{ $zone->name }}" class="rounded-xl border-2 border-lavender px-5 py-2 font-semibold text-red-700 transition hover:border-red-700">Delete</button>
+                                            </form>
+                                        @endif
+                                    </div>
+                                </div>
+                            </div>
+                        </article>
+                    @endforeach
+                </div>
+            @endif
         </div>
     </div>
 </x-app-layout>
