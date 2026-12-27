@@ -1,59 +1,108 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# LibSpot
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+**Find your seat before you arrive.**
 
-## About Laravel
+LibSpot is a web app for a campus library. Students book a study seat on a 3D map of the library and reserve books online. Librarians mark attendance, run the reservations desk and see reports.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+![Booking a seat on the 3D library map](docs/screenshots/seat-map.png)
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## The problem
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+Students walk to the library and find no free seat. Some seats are booked but nobody comes. Librarians have no numbers to show when the library is busy.
 
-## Learning Laravel
+LibSpot solves this with live seat booking, a fair no-show rule and simple reports.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+## What it does
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+**Students**
 
-## Laravel Sponsors
+- See free and taken seats on a 3D floor map for any date and time
+- Book a seat for up to 3 hours a day, up to 7 days ahead
+- Search the book catalogue and reserve a book for 48 hours
+- See upcoming bookings as tickets, and cancel them in time
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+**Librarians**
 
-### Premium Partners
+- See who is sitting where on a live map
+- Mark students as attended or no-show
+- Hand out and take back reserved books
+- Manage books, zones and seats
+- Read reports on attendance, busiest hours, zone use and popular books
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+## Screenshots
 
-## Contributing
+| Student dashboard | Admin dashboard |
+| --- | --- |
+| ![Student dashboard](docs/screenshots/student-dashboard.png) | ![Admin dashboard](docs/screenshots/admin-dashboard.png) |
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+| Book catalogue | Reports |
+| --- | --- |
+| ![Book catalogue](docs/screenshots/books.png) | ![Reports](docs/screenshots/reports.png) |
 
-## Code of Conduct
+All names and numbers in the screenshots are demo data.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Business rules
 
-## Security Vulnerabilities
+| Rule | Value |
+| --- | --- |
+| Opening hours | 8 AM to 8 PM |
+| Longest booking time per student | 3 hours a day |
+| Book ahead | Up to 7 days |
+| Cancel a booking | Until 30 minutes before the start |
+| Missed bookings | After 3, seat booking is paused for 7 days |
+| Reserved books | Held for 48 hours |
+| Active book reservations | Up to 3 for each student |
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+All of these values are in one file, `config/libspot.php`. Change a number there and the whole app follows it.
 
-## License
+## How it is built
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+- **Laravel 12** and **PHP 8.2**, with Blade views
+- **MySQL** or SQLite database
+- **Tailwind CSS**, **Alpine.js** and **Vite**
+- **PHPUnit** for tests
+
+Some choices worth knowing about:
+
+- **Two roles, one login.** Middleware checks the role, so a student can never open a librarian page.
+- **No double bookings.** Bookings run inside a database transaction with row locking, so two students can't get the same seat at the same time.
+- **Rules live in service classes.** Controllers stay small, and the booking rules are easy to test.
+
+## Run it on your computer
+
+You need PHP 8.2 or newer, Composer and Node.js.
+
+```bash
+git clone https://github.com/jinethmaliyage/libspot.git
+cd libspot
+
+composer install
+npm install
+
+cp .env.example .env
+php artisan key:generate
+php artisan migrate --seed
+php artisan db:seed --class=DemoDataSeeder
+
+npm run build
+php artisan serve
+```
+
+If `migrate` asks to create the SQLite database file, answer **yes**. To use MySQL, change the `DB_` lines in `.env` before you run `migrate`.
+
+Then open `http://127.0.0.1:8000` and log in with a demo account.
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Student | `student@libspot.test` | `password` |
+| Librarian | `librarian@libspot.test` | `password` |
+
+These accounts are only for trying the app on your own computer.
+
+## Tests
+
+```bash
+php artisan test
+```
+
+There are 60 automated tests. They cover login, access for each role, and the booking, attendance and reservation rules, such as double bookings, late cancellations and blocked students.
