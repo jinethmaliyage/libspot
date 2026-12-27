@@ -7,13 +7,14 @@ use App\Models\BookReservation;
 use App\Models\Seat;
 use App\Models\SeatBooking;
 use App\Models\User;
+use App\Services\ReportService;
 
 class DashboardController extends Controller
 {
     /**
      * The librarian's home page, with today's numbers.
      */
-    public function index()
+    public function index(ReportService $reports)
     {
         $today = today()->toDateString();
         $hour = now()->hour;
@@ -28,14 +29,17 @@ class DashboardController extends Controller
             ->where('status', SeatBooking::STATUS_BOOKED)
             ->count();
 
-        // Seats being used this hour
-        $seatsInUse = SeatBooking::active()
+        // Bookings happening this hour, listed by seat, so the live map can show them
+        $inUse = SeatBooking::with('user')
+            ->active()
             ->whereDate('booking_date', $today)
             ->where('start_hour', '<=', $hour)
             ->where('end_hour', '>', $hour)
-            ->count();
+            ->get()
+            ->keyBy('seat_id');
 
-        $totalSeats = Seat::where('is_active', true)->count();
+        // Every working seat, for the live map
+        $seats = Seat::with('zone')->where('is_active', true)->orderBy('code')->get();
 
         // Books waiting at the desk, and how many of those expire today
         $toCollect = BookReservation::where('status', BookReservation::STATUS_RESERVED)
@@ -61,9 +65,15 @@ class DashboardController extends Controller
             ->take(5)
             ->get();
 
+        // Bookings for each opening hour in the last 7 days, for the chart
+        $busyHours = $reports->build(7)['hours'];
+
+        // A friendly greeting based on the time of day
+        $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening');
+
         return view('librarian.dashboard', compact(
-            'bookingsToday', 'toMark', 'seatsInUse', 'totalSeats',
-            'toCollect', 'expiringToday', 'borrowed', 'blocked', 'nextUp'
+            'greeting', 'bookingsToday', 'toMark', 'inUse', 'seats',
+            'toCollect', 'expiringToday', 'borrowed', 'blocked', 'nextUp', 'busyHours'
         ));
     }
 }

@@ -39,7 +39,7 @@ class RoleAccessTest extends TestCase
         $this->actingAs($this->librarian())
             ->get('/librarian/dashboard')
             ->assertOk()
-            ->assertSee('Librarian Dashboard');
+            ->assertSee('The library right now');
     }
 
     public function test_librarian_is_sent_to_their_own_dashboard(): void
